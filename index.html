@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carolinas and Virginia Surf Cams</title>
+<style>
+  :root{
+    --bg:#06202b; --card:#0e3344; --card2:#134357; --text:#e9f6fa; --muted:#8fb4c2;
+    --accent:#2ec4c6; --accent2:#12808a; --NC:#4cc9f0; --VA:#f4a261; --SC:#ffd166;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#06202b,#0a2e3d 60%);color:var(--text);line-height:1.45;min-height:100vh}
+  header{padding:28px 20px 10px;text-align:center}
+  h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.4rem)}
+  header p{margin:0 auto;max-width:640px;color:var(--muted)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px 20px}
+  .toolbar button{background:var(--card);color:var(--text);border:1px solid #1d566d;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:.95rem}
+  .toolbar button.active{background:var(--accent2);border-color:var(--accent)}
+  .toolbar input{background:var(--card);color:var(--text);border:1px solid #1d566d;border-radius:999px;padding:8px 16px;min-width:200px}
+  main{max-width:1100px;margin:0 auto;padding:8px 16px 30px}
+  .region{margin:22px 0 8px;font-size:1.05rem;color:var(--accent);border-bottom:1px solid #1d566d;padding-bottom:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid #1d566d;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .card h2{margin:0;font-size:1.1rem}
+  .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+  .badge{font-weight:700;border-radius:6px;padding:2px 8px;font-size:.72rem;color:#05161d}
+  .badge.NC{background:var(--NC)} .badge.VA{background:var(--VA)} .badge.SC{background:var(--SC)}
+  .note{font-size:.8rem;color:var(--muted)}
+  .previews{display:flex;flex-direction:column;gap:8px}
+  .preview{margin:0;position:relative;aspect-ratio:16/10;background:#041820;border:1px solid #1d566d;border-radius:10px;overflow:hidden}
+  .preview figcaption{position:absolute;top:6px;left:6px;z-index:1;background:rgba(5,22,29,.8);font-size:.7rem;padding:2px 8px;border-radius:6px;pointer-events:none}
+  .preview iframe{width:100%;height:100%;border:0;background:#fff}
+  .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+  .links a,.links button{flex:1 1 auto;text-align:center;text-decoration:none;font-size:.88rem;padding:8px 10px;border-radius:9px;border:1px solid #1d566d;background:var(--card2);color:var(--text);cursor:pointer}
+  .links a.primary{background:var(--accent2);border-color:var(--accent)}
+  .links a:hover,.links button:hover{filter:brightness(1.18)}
+  section.aggr{max-width:1100px;margin:0 auto;padding:0 16px 30px}
+  section.aggr h3{margin:8px 0}
+  section.aggr .links a{flex:0 1 auto}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:0 20px 30px}
+  dialog{width:min(1000px,96vw);height:min(80vh,700px);padding:0;border:1px solid #1d566d;border-radius:12px;background:var(--card);color:var(--text)}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  .dhead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:10px}
+  .dhead a{color:var(--accent)}
+  .dhead button{background:var(--card2);color:var(--text);border:1px solid #1d566d;border-radius:8px;padding:6px 12px;cursor:pointer}
+  dialog iframe{width:100%;height:calc(100% - 52px);border:0;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏄 Carolinas and Virginia Surf Cams</h1>
+  <p>Live surf and beach cams from the Outer Banks down to Charleston, with quick links to each spot's forecast.</p>
+</header>
+
+<div class="toolbar">
+  <button class="active" data-filter="all">All</button>
+  <button data-filter="VA">Virginia</button>
+  <button data-filter="NC">North Carolina</button>
+  <button data-filter="SC">South Carolina</button>
+  <input id="q" type="search" placeholder="Search spots…" aria-label="Search spots">
+</div>
+
+<main id="main"></main>
+
+<section class="aggr">
+  <h3>More cams &amp; forecasts</h3>
+  <div class="links" id="aggr"></div>
+</section>
+
+<footer>
+  Unofficial fan project. Cameras and forecasts belong to their owners and are linked, not copied.
+  Cams go offline and move often, so if a link breaks, edit <code>SPOTS</code> in <code>index.html</code>.
+  Some sites block embedding, so a preview may show blank or an error. Use "Live cam ↗" to open those in a new tab.
+</footer>
+
+<dialog id="viewer">
+  <div class="dhead"><strong id="vtitle"></strong>
+    <span><a id="vopen" target="_blank" rel="noopener">Open in new tab ↗</a> <button id="vclose">Close</button></span>
+  </div>
+  <iframe id="vframe" title="Live cam" referrerpolicy="no-referrer"></iframe>
+</dialog>
+
+<script>
+/* ---- EDIT HERE: one entry per surf spot, ordered north to south ----
+   cam:      live cam page         src: who hosts the cam
+   forecast: optional forecast/cam-list page (surf-forecast.com etc.)      */
+const SPOTS = [
+  /* Virginia */
+  {name:"Virginia Beach Fishing Pier", state:"VA", region:"Virginia Beach", cam:"https://surfchex.com/cams/virginia-beach-web-cam", src:"SurfChex", forecast:"https://www.surf-forecast.com/breaks/Virginia-Beach/webcams/latest"},
+  {name:"Virginia Beach Boardwalk",    state:"VA", region:"Virginia Beach", cam:"https://www.livebeaches.com/?p=387", src:"LiveBeaches", forecast:"https://www.surf-forecast.com/breaks/North-End/webcams/latest"},
+  {name:"Sandbridge",                  state:"VA", region:"Virginia Beach", cam:"https://surfchex.com/cams/sandbridge-va/", src:"SurfChex", alt:"https://livebeaches.com/?p=16690"},
+
+  /* North Carolina */
+  {name:"Corolla & Northern OBX",      state:"NC", region:"Outer Banks", cam:"https://www.obxconnection.com/Outer-Banks-Webcams/All-OBX-Webcams.aspx", src:"OBX Connection", note:"Includes Corolla Light and Kill Devil Hills surf cams."},
+  {name:"Nags Head – Jennette's Pier", state:"NC", region:"Outer Banks", cam:"https://www.outerbanks.org/plan-your-trip/webcams/", src:"Outer Banks Visitors Bureau", forecast:"https://www.surf-forecast.com/breaks/Outer-Banks-Pier/webcams/latest"},
+  {name:"Rodanthe Pier",               state:"NC", region:"Outer Banks", cam:"https://surfchex.com/cams/rodanthe-north/", src:"SurfChex"},
+  {name:"Avon Pier",                   state:"NC", region:"Outer Banks", cam:"https://surfchex.com/cams/avon/", src:"SurfChex"},
+  {name:"Frisco Pier / Cape Hatteras", state:"NC", region:"Outer Banks", cam:"https://home.nps.gov/caha/learn/historyculture/virtual-lighthouse-experiences.htm", src:"NPS / Outer Banks Forever", forecast:"https://www.surf-forecast.com/breaks/Frisco-Pier/webcams/latest", note:"Cape Hatteras Lighthouse cam."},
+  {name:"Hatteras",                    state:"NC", region:"Outer Banks", cam:"https://surfchex.com/cams/hatteras-web-cam/", src:"SurfChex", alt:"https://www.livebeaches.com/?p=5232"},
+  {name:"Ocracoke",                    state:"NC", region:"Outer Banks", cam:"https://surfchex.com/cams/ocracoke-nc-live-web-cam-surfchex/", src:"SurfChex"},
+  {name:"Surf City Fishing Pier",      state:"NC", region:"Topsail Island", cam:"https://surfchex.com/cams/surf-city-fishing-pier/", src:"SurfChex", forecast:"https://www.surf-forecast.com/breaks/Topsail-Island/webcams/latest"},
+  {name:"Wrightsville Beach",          state:"NC", region:"Wilmington Beaches", cam:"https://surfchex.com/cams/wrightsville-beach", src:"SurfChex", alt:"https://thesurfersview.com/live-cams/north-carolina/wrightsville-beach-webcam-and-surf-report/"},
+  {name:"Carolina Beach",              state:"NC", region:"Wilmington Beaches", cam:"https://surfchex.com/cams/carolina-beach-web-cam/", src:"SurfChex", alt:"https://www.wilmingtonandbeaches.com/about/area-information/wilmington-webcam"},
+  {name:"Kure Beach",                  state:"NC", region:"Wilmington Beaches", cam:"https://surfchex.com/cams/kure-beach-web-cam/", src:"SurfChex"},
+
+  /* South Carolina */
+  {name:"Myrtle Beach (Pier 14)",      state:"SC", region:"Grand Strand", cam:"https://thesurfersview.com/live-cams/south-carolina/myrtle-beach-cam-surf-report/", src:"The Surfer's View", forecast:"https://www.surf-forecast.com/breaks/Myrtle-Beach/webcams/latest"},
+  {name:"Surfside Pier",               state:"SC", region:"Grand Strand", cam:"https://www.surf-forecast.com/breaks/Surfside-Pier/webcams/latest", src:"Surf-Forecast (cam list)"},
+  {name:"Isle of Palms",               state:"SC", region:"Charleston", cam:"https://thesurfersview.com/live-cams/south-carolina/isle-of-palms-beach-cam-surf-report/", src:"The Surfer's View", forecast:"https://www.surf-forecast.com/breaks/Isleof-Palms-Pier/webcams/latest"},
+  {name:"Folly Beach",                 state:"SC", region:"Charleston", cam:"https://surfchex.com/cams/folly-beach-web-cam/", src:"SurfChex", forecast:"https://www.surf-forecast.com/breaks/Folly-Beach-Pier/webcams/latest"}
+];
+const MORE = [
+  {label:"SurfChex – all cams",    url:"https://surfchex.com/web-cams/"},
+  {label:"Surf-Forecast",          url:"https://www.surf-forecast.com/"},
+  {label:"The Surfer's View",      url:"https://thesurfersview.com/live-cams/"},
+  {label:"LiveBeaches",            url:"https://www.livebeaches.com/"},
+  {label:"Windy webcams",          url:"https://www.windy.com/webcams"},
+  {label:"SC beach cams (SCIway)", url:"https://www.sciway.net/ccr/webcams.html"},
+  {label:"Surfline (some free cams)", url:"https://www.surfline.com/"}
+];
+
+const main=document.getElementById('main'), q=document.getElementById('q');
+let filter='all';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const preview=(url,name,label)=>`
+  <figure class="preview">
+    ${label?`<figcaption>${label}</figcaption>`:''}
+    <iframe src="${esc(url)}" loading="lazy" title="${esc(name)} ${esc(label||'cam')}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+  </figure>`;
+
+function render(){
+  const term=q.value.trim().toLowerCase();
+  main.innerHTML='';
+  const shown=SPOTS.filter(s=>(filter==='all'||s.state===filter)&&(s.name+' '+s.region+' '+s.state).toLowerCase().includes(term));
+  const groups=[]; shown.forEach(s=>{const k=s.state+'|'+s.region; let g=groups.find(x=>x.k===k); if(!g){g={k,state:s.state,region:s.region,items:[]};groups.push(g)} g.items.push(s)});
+  groups.forEach(g=>{
+    const h=document.createElement('h3'); h.className='region'; h.textContent=g.region+', '+g.state; main.appendChild(h);
+    const grid=document.createElement('div'); grid.className='grid';
+    g.items.forEach(s=>{
+      const c=document.createElement('article'); c.className='card';
+      c.innerHTML=`
+        <h2>${esc(s.name)}</h2>
+        <div class="meta"><span class="badge ${s.state}">${s.state}</span><span>via ${esc(s.src)}</span></div>
+        ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
+        <div class="previews">
+          ${preview(s.cam,s.name,s.alt?'Main cam':'')}
+          ${s.alt?preview(s.alt,s.name,'Backup cam'):''}
+        </div>
+        <div class="links">
+          <a class="primary" href="${esc(s.cam)}" target="_blank" rel="noopener">Live cam ↗</a>
+          <button data-url="${esc(s.cam)}" data-title="${esc(s.name)}">Enlarge</button>
+          ${s.alt?`<a href="${esc(s.alt)}" target="_blank" rel="noopener">Backup cam ↗</a>`:''}
+          ${s.forecast?`<a href="${esc(s.forecast)}" target="_blank" rel="noopener">Forecast</a>`:''}
+        </div>`;
+      grid.appendChild(c);
+    });
+    main.appendChild(grid);
+  });
+  if(!groups.length) main.innerHTML='<p style="text-align:center;color:var(--muted)">No spots match.</p>';
+}
+
+document.querySelector('.toolbar').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-filter]'); if(!b) return;
+  document.querySelectorAll('.toolbar button').forEach(x=>x.classList.toggle('active',x===b));
+  filter=b.dataset.filter; render();
+});
+q.addEventListener('input',render);
+
+const dlg=document.getElementById('viewer'), frame=document.getElementById('vframe');
+main.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-url]'); if(!b) return;
+  document.getElementById('vtitle').textContent=b.dataset.title;
+  document.getElementById('vopen').href=b.dataset.url;
+  frame.src=b.dataset.url; dlg.showModal();
+});
+document.getElementById('vclose').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{frame.src='about:blank'});
+
+document.getElementById('aggr').innerHTML=MORE.map(a=>`<a href="${a.url}" target="_blank" rel="noopener">${a.label} ↗</a>`).join('');
+render();
+</script>
+</body>
+</html>
