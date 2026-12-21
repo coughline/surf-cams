@@ -1,4 +1,4 @@
-# Carolinas and Virginia Surf Cams
+# Surf Cams Carolinas and Virginia
 
 A single-page directory of live surf cams from Virginia Beach down to Charleston, SC.
 
