@@ -30,6 +30,9 @@
   .previews{display:flex;flex-direction:column;gap:8px}
   .preview{margin:0;position:relative;aspect-ratio:16/10;background:#041820;border:1px solid #1d566d;border-radius:10px;overflow:hidden}
   .preview figcaption{position:absolute;top:6px;left:6px;z-index:1;background:rgba(5,22,29,.8);font-size:.7rem;padding:2px 8px;border-radius:6px;pointer-events:none}
+  .preview.nopreview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:auto;padding:22px 12px;text-align:center;text-decoration:none;color:var(--text);background:var(--card2);font-size:.95rem}
+  .preview.nopreview small{color:var(--muted);font-size:.72rem}
+  .preview.nopreview:hover{filter:brightness(1.18)}
   .preview iframe{width:100%;height:100%;border:0;background:#fff}
   .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
   .links a,.links button{flex:1 1 auto;text-align:center;text-decoration:none;font-size:.88rem;padding:8px 10px;border-radius:9px;border:1px solid #1d566d;background:var(--card2);color:var(--text);cursor:pointer}
@@ -71,7 +74,7 @@
 <footer>
   Unofficial fan project. Cameras and forecasts belong to their owners and are linked, not copied.
   Cams go offline and move often, so if a link breaks, edit <code>SPOTS</code> in <code>index.html</code>.
-  Some sites block embedding, so a preview may show blank or an error. Use "Live cam ↗" to open those in a new tab.
+  Some sites (like SurfChex) don't allow embedding, so those cards link out instead of showing a preview.
 </footer>
 
 <dialog id="viewer">
@@ -124,11 +127,22 @@ const main=document.getElementById('main'), q=document.getElementById('q');
 let filter='all';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const preview=(url,name,label)=>`
+/* Hosts verified (Dec 2026) to send no X-Frame-Options / frame-ancestors, so they can be embedded.
+   SurfChex and Surf-Forecast block embedding (SAMEORIGIN) and are link-only. Add hosts here after checking. */
+const EMBEDDABLE=['livebeaches.com','thesurfersview.com'];
+const canEmbed=u=>{const h=new URL(u).hostname.replace(/^www\./,''); return EMBEDDABLE.some(d=>h===d||h.endsWith('.'+d))};
+
+const preview=(url,name,label)=>canEmbed(url)?`
   <figure class="preview">
     ${label?`<figcaption>${label}</figcaption>`:''}
     <iframe src="${esc(url)}" loading="lazy" title="${esc(name)} ${esc(label||'cam')}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
-  </figure>`;
+  </figure>`:'';
+
+/* Show only previews that can embed; if none can, show a single link tile instead. */
+const previews=s=>{
+  const p=preview(s.cam,s.name,s.alt?'Main cam':'')+(s.alt?preview(s.alt,s.name,'Backup cam'):'');
+  return p||`<a class="preview nopreview" href="${esc(s.cam)}" target="_blank" rel="noopener">📷 Watch live on ${esc(s.src)} ↗<small>This site doesn't allow embedded previews</small></a>`;
+};
 
 function render(){
   const term=q.value.trim().toLowerCase();
@@ -145,12 +159,11 @@ function render(){
         <div class="meta"><span class="badge ${s.state}">${s.state}</span><span>via ${esc(s.src)}</span></div>
         ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
         <div class="previews">
-          ${preview(s.cam,s.name,s.alt?'Main cam':'')}
-          ${s.alt?preview(s.alt,s.name,'Backup cam'):''}
+          ${previews(s)}
         </div>
         <div class="links">
           <a class="primary" href="${esc(s.cam)}" target="_blank" rel="noopener">Live cam ↗</a>
-          <button data-url="${esc(s.cam)}" data-title="${esc(s.name)}">Enlarge</button>
+          ${canEmbed(s.cam)?`<button data-url="${esc(s.cam)}" data-title="${esc(s.name)}">Enlarge</button>`:''}
           ${s.alt?`<a href="${esc(s.alt)}" target="_blank" rel="noopener">Backup cam ↗</a>`:''}
           ${s.forecast?`<a href="${esc(s.forecast)}" target="_blank" rel="noopener">Forecast</a>`:''}
         </div>`;
