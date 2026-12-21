@@ -58,9 +58,9 @@
 
 <div class="toolbar">
   <button class="active" data-filter="all">All</button>
-  <button data-filter="VA">Virginia</button>
   <button data-filter="NC">North Carolina</button>
   <button data-filter="SC">South Carolina</button>
+  <button data-filter="VA">Virginia</button>
   <input id="q" type="search" placeholder="Search spots…" aria-label="Search spots">
 </div>
 
@@ -149,6 +149,8 @@ function render(){
   main.innerHTML='';
   const shown=SPOTS.filter(s=>(filter==='all'||s.state===filter)&&(s.name+' '+s.region+' '+s.state).toLowerCase().includes(term));
   const groups=[]; shown.forEach(s=>{const k=s.state+'|'+s.region; let g=groups.find(x=>x.k===k); if(!g){g={k,state:s.state,region:s.region,items:[]};groups.push(g)} g.items.push(s)});
+  const ORDER=['NC','SC','VA'];
+  groups.sort((a,b)=>ORDER.indexOf(a.state)-ORDER.indexOf(b.state)); // stable: keeps north-to-south within a state
   groups.forEach(g=>{
     const h=document.createElement('h3'); h.className='region'; h.textContent=g.region+', '+g.state; main.appendChild(h);
     const grid=document.createElement('div'); grid.className='grid';
